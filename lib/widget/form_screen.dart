@@ -83,6 +83,7 @@ class _FormScreenState extends State<FormScreen> {
     'Autres',
   ];
   final List<String> _selectedGroups = [];
+  bool _d1HasError = false;
 
   int? _lastEditingId;
 
@@ -117,6 +118,7 @@ class _FormScreenState extends State<FormScreen> {
     _electricitySonabel = 'Oui';
     _resinaInterconnected = 'Oui';
     _selectedGroups.clear();
+    _d1HasError = false;
     _buildingTypeOtherController.clear();
     _specificGroupsOtherController.clear();
     setState(() {});
@@ -319,6 +321,25 @@ class _FormScreenState extends State<FormScreen> {
       if (!_validateStep1gps()) {
         return;
       }
+    } else if (_currentStep == 3) {
+      // Validation de l'étape 4 avec vérification de D.1
+      final formValid =
+          _stepFormKeys[_currentStep].currentState?.validate() ?? false;
+      final d1Valid = _selectedGroups.isNotEmpty;
+      setState(() {
+        _d1HasError = !d1Valid;
+      });
+      if (!formValid || !d1Valid) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Veuillez remplir tous les champs requis de cette étape.',
+            ),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        return;
+      }
     } else if (_stepFormKeys[_currentStep].currentState?.validate() ?? false) {
       // Validation normale pour les autres étapes
     } else {
@@ -475,6 +496,22 @@ class _FormScreenState extends State<FormScreen> {
         });
         _pageController.jumpToPage(3);
       }
+      return;
+    }
+
+    // VÉRIFICATION D.1 OBLIGATOIRE
+    if (_selectedGroups.isEmpty) {
+      setState(() {
+        _d1HasError = true;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'D.1 : Veuillez sélectionner au moins un groupe spécifique.',
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
       return;
     }
 
@@ -1439,12 +1476,24 @@ class _FormScreenState extends State<FormScreen> {
                       icon: Icons.people_outline,
                     ),
                     const SizedBox(height: 20),
-                    const Text(
-                      "D.1 Groupes spécifiques présents",
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    Row(
+                      children: [
+                        const Text(
+                          "D.1 Groupes spécifiques présents",
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const Text(
+                          " *",
+                          style: TextStyle(
+                            color: Colors.red,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 8),
                     Wrap(
@@ -1497,11 +1546,26 @@ class _FormScreenState extends State<FormScreen> {
                                 // Déselection normale
                                 _selectedGroups.remove(group);
                               }
+                              // Effacer l'erreur dès qu'une sélection est faite
+                              if (_selectedGroups.isNotEmpty) {
+                                _d1HasError = false;
+                              }
                             });
                           },
                         );
                       }).toList(),
                     ),
+                    if (_d1HasError) ...
+                      [
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Veuillez sélectionner au moins un groupe',
+                          style: TextStyle(
+                            color: Colors.red,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     const SizedBox(height: 16),
                     if (_selectedGroups.contains('Autres')) ...[
                       CustomTextField(

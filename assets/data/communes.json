@@ -844,6 +844,9 @@
       "province_id": 1102,
       "name": "Boussou-Koula"
     },
+    {"id": 110205,"province_id": 1102,"name": "KPUERE" },
+
+  
     {
       "id": 110301,
       "province_id": 1103,
@@ -1430,14 +1433,14 @@
 {"id": 150309,"province_id": 1503,"name": "Bana"},
 { "id": 150310, "province_id": 1503, "name": "Siby" },
 
-{ "id": 160101, "province_id": 1603, "name": "Tougan" },
-{ "id": 160102, "province_id": 1603, "name": "Toéni" },
-{ "id": 160103, "province_id": 1603, "name": "Gomboro" },
-{ "id": 160104, "province_id": 1603, "name": "Kiembara" },
-{ "id": 160105, "province_id": 1603, "name": "Lankoué" },
-{ "id": 160106, "province_id": 1603, "name": "Diin" },
-{ "id": 160107, "province_id": 1603, "name": "Kassoum" },
-{ "id": 160108, "province_id": 1603, "name": "Lanfièra" },
+{ "id": 160101, "province_id": 1601, "name": "Tougan" },
+{ "id": 160102, "province_id": 1601, "name": "Toéni" },
+{ "id": 160103, "province_id": 1601, "name": "Gomboro" },
+{ "id": 160104, "province_id": 1601, "name": "Kiembara" },
+{ "id": 160105, "province_id": 1601, "name": "Lankoué" },
+{ "id": 160106, "province_id": 1601, "name": "Diin" },
+{ "id": 160107, "province_id": 1601, "name": "Kassoum" },
+{ "id": 160108, "province_id": 1601, "name": "Lanfièra" },
 
 { "id": 160201, "province_id": 1602, "name": "Nouna" },
 { "id": 160202, "province_id": 1602, "name": "Kombori" },
