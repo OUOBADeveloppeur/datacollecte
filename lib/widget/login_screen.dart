@@ -25,6 +25,26 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscure = true;
 
   @override
+  void initState() {
+    super.initState();
+    _checkToken();
+  }
+
+  Future<void> _checkToken() async {
+    await widget.authController.checkStoredToken();
+    if (widget.authController.isAuthenticated && mounted) {
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => HomeScreen(
+            controller: widget.controller,
+            authController: widget.authController,
+          ),
+        ),
+      );
+    }
+  }
+
+  @override
   void dispose() {
     _userController.dispose();
     _passController.dispose();
@@ -50,10 +70,21 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _loading = false);
 
     if (ok) {
+      // Téléchargement des données Géo
+      if (widget.authController.token != null) {
+        // Optionnel: On pourrait afficher un message "Mise à jour des données géographiques..."
+        // On attend que le téléchargement se termine ou échoue, l'agent se connectera de toute façon
+        await widget.controller.downloadGeoData(widget.authController.token!);
+      }
+
       // Navigate to home and remove login from stack
+      if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
-          builder: (_) => HomeScreen(controller: widget.controller),
+          builder: (_) => HomeScreen(
+            controller: widget.controller,
+            authController: widget.authController,
+          ),
         ),
       );
     } else {

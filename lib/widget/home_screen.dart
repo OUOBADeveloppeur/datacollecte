@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import '../controleur/centre_controller.dart';
+import '../controleur/auth_controller.dart';
 import 'form_screen.dart';
 import 'list_screen.dart';
+import 'login_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final CentreController controller;
+  final AuthController authController;
 
-  const HomeScreen({super.key, required this.controller});
+  const HomeScreen({super.key, required this.controller, required this.authController});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -82,6 +85,59 @@ class _HomeScreenState extends State<HomeScreen> with SingleTickerProviderStateM
                 ),
               );
             },
+          ),
+          PopupMenuButton<String>(
+            icon: const Icon(Icons.person, color: Colors.white),
+            onSelected: (value) async {
+              if (value == 'profile') {
+                showDialog(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('Profil'),
+                    content: const Text('Connecté en tant qu\'agent de collecte.'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: const Text('Fermer'),
+                      ),
+                    ],
+                  ),
+                );
+              } else if (value == 'logout') {
+                await widget.authController.logout();
+                if (!mounted) return;
+                Navigator.of(context).pushReplacement(
+                  MaterialPageRoute(
+                    builder: (_) => LoginScreen(
+                      controller: widget.controller,
+                      authController: widget.authController,
+                    ),
+                  ),
+                );
+              }
+            },
+            itemBuilder: (BuildContext context) => [
+              const PopupMenuItem(
+                value: 'profile',
+                child: Row(
+                  children: [
+                    Icon(Icons.person_outline, color: Colors.black87),
+                    SizedBox(width: 10),
+                    Text('Mon Profil'),
+                  ],
+                ),
+              ),
+              const PopupMenuItem(
+                value: 'logout',
+                child: Row(
+                  children: [
+                    Icon(Icons.logout, color: Colors.red),
+                    SizedBox(width: 10),
+                    Text('Se déconnecter', style: TextStyle(color: Colors.red)),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
         bottom: TabBar(

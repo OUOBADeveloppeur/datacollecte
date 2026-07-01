@@ -935,7 +935,7 @@ class _FormScreenState extends State<FormScreen> {
                         items: widget.controller.regions.map((region) {
                           return DropdownMenuItem(
                             value: region,
-                            child: Text(region.name),
+                            child: Text(region.name.toUpperCase()),
                           );
                         }).toList(),
                         onChanged: widget.controller.onRegionChanged,
@@ -952,7 +952,7 @@ class _FormScreenState extends State<FormScreen> {
                         items: widget.controller.provinces.map((province) {
                           return DropdownMenuItem(
                             value: province,
-                            child: Text(province.name),
+                            child: Text(province.name.toUpperCase()),
                           );
                         }).toList(),
                         onChanged: widget.controller.onProvinceChanged,
@@ -969,7 +969,7 @@ class _FormScreenState extends State<FormScreen> {
                         items: widget.controller.communes.map((commune) {
                           return DropdownMenuItem(
                             value: commune,
-                            child: Text(commune.name),
+                            child: Text(commune.name.toUpperCase()),
                           );
                         }).toList(),
                         onChanged: widget.controller.onCommuneChanged,

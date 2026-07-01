@@ -11,6 +11,9 @@ import '../model/region_model.dart';
 import '../model/province_model.dart';
 import '../model/commune_model.dart';
 import '../model/centre_model.dart';
+import '../config/api_config.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path_provider/path_provider.dart';
 
 class CentreController extends ChangeNotifier {
   final DatabaseHelper _dbHelper = DatabaseHelper.instance;
@@ -70,33 +73,82 @@ class CentreController extends ChangeNotifier {
 bool get hasValidGps {
   return latitude != 0.0 && longitude != 0.0;
 }
-  /// Lit les 3 fichiers JSON depuis les assets et peuple les listes en mémoire.
+  /// Télécharge les données géographiques depuis l'API et les stocke localement
+  Future<void> downloadGeoData(String token) async {
+    try {
+      final response = await http.get(
+        Uri.parse(ApiConfig.geoUrl),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        
+        List<Map<String, dynamic>> flatRegions = [];
+        List<Map<String, dynamic>> flatProvinces = [];
+        List<Map<String, dynamic>> flatCommunes = [];
+
+        for (var r in data) {
+          flatRegions.add({'id': r['id'], 'name': r['name']});
+          if (r['provinces'] != null) {
+            for (var p in r['provinces']) {
+              flatProvinces.add({'id': p['id'], 'region_id': r['id'], 'name': p['name']});
+              if (p['communes'] != null) {
+                for (var c in p['communes']) {
+                  flatCommunes.add({'id': c['id'], 'province_id': p['id'], 'name': c['name']});
+                }
+              }
+            }
+          }
+        }
+
+        final Map<String, dynamic> localData = {
+          'regions': flatRegions,
+          'provinces': flatProvinces,
+          'communes': flatCommunes,
+        };
+
+        final dir = await getApplicationDocumentsDirectory();
+        final file = File('${dir.path}/geo_data.json');
+        await file.writeAsString(jsonEncode(localData));
+        
+        // Mettre à jour la mémoire
+        regions = flatRegions.map((e) => RegionModel.fromJson(e)).toList();
+        _allProvinces = flatProvinces.map((e) => ProvinceModel.fromJson(e)).toList();
+        _allCommunes = flatCommunes.map((e) => CommuneModel.fromJson(e)).toList();
+        
+        notifyListeners();
+        debugPrint('Données géo téléchargées et sauvegardées avec succès.');
+      } else {
+        debugPrint('Erreur de téléchargement géo: ${response.statusCode}');
+      }
+    } catch (e) {
+      debugPrint('Erreur réseau lors du téléchargement géo: $e');
+    }
+  }
+
+  /// Lit les fichiers JSON locaux ou depuis les assets
   Future<void> _loadReferenceData() async {
-    // --- Régions ---
-    final regionsJson = await rootBundle.loadString('assets/data/regions.json');
-    final regionsData = jsonDecode(regionsJson) as Map<String, dynamic>;
-    regions = (regionsData['regions'] as List)
-        .map((e) => RegionModel.fromJson(e as Map<String, dynamic>))
-        .toList();
-
-    // --- Provinces ---
-    final provincesJson = await rootBundle.loadString('assets/data/provinces.json');
-    final provincesData = jsonDecode(provincesJson) as Map<String, dynamic>;
-    _allProvinces = (provincesData['provinces'] as List)
-        .map((e) => ProvinceModel.fromJson(e as Map<String, dynamic>))
-        .toList();
-
-    // --- Communes ---
-    final communesJson = await rootBundle.loadString('assets/data/communes.json');
-    final communesData = jsonDecode(communesJson) as Map<String, dynamic>;
-    _allCommunes = (communesData['communes'] as List)
-        .map((e) => CommuneModel.fromJson(e as Map<String, dynamic>))
-        .toList();
-
-    debugPrint(
-      'Données de référence chargées : ${regions.length} régions, '
-      '${_allProvinces.length} provinces, ${_allCommunes.length} communes.',
-    );
+    try {
+      final dir = await getApplicationDocumentsDirectory();
+      final file = File('${dir.path}/geo_data.json');
+      
+      if (await file.exists()) {
+        final content = await file.readAsString();
+        final data = jsonDecode(content) as Map<String, dynamic>;
+        
+        regions = (data['regions'] as List).map((e) => RegionModel.fromJson(e as Map<String, dynamic>)).toList();
+        _allProvinces = (data['provinces'] as List).map((e) => ProvinceModel.fromJson(e as Map<String, dynamic>)).toList();
+        _allCommunes = (data['communes'] as List).map((e) => CommuneModel.fromJson(e as Map<String, dynamic>)).toList();
+        
+        debugPrint('Données Géo chargées depuis le cache local (API).');
+        return;
+      } else {
+        debugPrint('Aucun cache Géo trouvé. Une connexion Internet est requise au premier lancement.');
+      }
+    } catch (e) {
+      debugPrint('Erreur de lecture du cache Géo : $e');
+    }
   }
 
   /// Rafraîchit la liste des centres enregistrés localement.
@@ -365,7 +417,6 @@ bool get hasValidGps {
     }
   }
 
-  /// Synchronise les centres non encore envoyés avec l'API distante.
   Future<Map<String, dynamic>> syncCentresWithServer() async {
     isSyncing = true;
     syncMessage = 'Recherche des données non synchronisées...';
@@ -379,11 +430,20 @@ bool get hasValidGps {
       return {'success': true, 'syncedCount': 0, 'message': 'Tout est à jour.'};
     }
 
+    // Récupérer le token
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString('auth_token');
+    if (token == null || token.isEmpty) {
+      isSyncing = false;
+      syncMessage = 'Vous devez être connecté pour synchroniser.';
+      notifyListeners();
+      return {'success': false, 'syncedCount': 0, 'message': 'Non authentifié.'};
+    }
+
     int successCount = 0;
     int failCount = 0;
 
-    // Endpoint API — à remplacer par l'URL réelle de production
-    const String syncUrl = 'https://api.wuri-datacollecte.gov.bf/centres/sync';
+    final String syncUrl = ApiConfig.syncCentresUrl;
 
     for (var centre in unsynced) {
       try {
@@ -395,6 +455,7 @@ bool get hasValidGps {
         http.Response response;
         if (centre.centerPhotoPath != null && File(centre.centerPhotoPath!).existsSync()) {
           var request = http.MultipartRequest('POST', Uri.parse(syncUrl));
+          request.headers['Authorization'] = 'Bearer $token';
           body.forEach((key, value) {
             if (value != null) {
               request.fields[key] = value.toString();
@@ -415,7 +476,10 @@ bool get hasValidGps {
         } else {
           response = await http.post(
             Uri.parse(syncUrl),
-            headers: {'Content-Type': 'application/json'},
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
             body: jsonEncode(body),
           ).timeout(const Duration(seconds: 15));
         }
