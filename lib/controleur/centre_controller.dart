@@ -241,9 +241,9 @@ bool get hasValidGps {
     try {
       final XFile? pickedFile = await _picker.pickImage(
         source: source,
-        maxWidth: 1024,
-        maxHeight: 1024,
-        imageQuality: 85,
+        maxWidth: 800,
+        maxHeight: 800,
+        imageQuality: 60,
       );
 
       if (pickedFile != null) {
@@ -442,6 +442,7 @@ bool get hasValidGps {
 
     int successCount = 0;
     int failCount = 0;
+    bool authError = false;
 
     final String syncUrl = ApiConfig.syncCentresUrl;
 
@@ -456,6 +457,7 @@ bool get hasValidGps {
         if (centre.centerPhotoPath != null && File(centre.centerPhotoPath!).existsSync()) {
           var request = http.MultipartRequest('POST', Uri.parse(syncUrl));
           request.headers['Authorization'] = 'Bearer $token';
+          request.headers['Accept'] = 'application/json';
           body.forEach((key, value) {
             if (value != null) {
               request.fields[key] = value.toString();
@@ -471,22 +473,26 @@ bool get hasValidGps {
               await http.MultipartFile.fromPath('centerPhoto2', centre.centerPhoto2Path!),
             );
           }
-          final streamedResponse = await request.send().timeout(const Duration(seconds: 15));
+          final streamedResponse = await request.send().timeout(const Duration(seconds: 120));
           response = await http.Response.fromStream(streamedResponse);
         } else {
           response = await http.post(
             Uri.parse(syncUrl),
             headers: {
               'Content-Type': 'application/json',
+              'Accept': 'application/json',
               'Authorization': 'Bearer $token',
             },
             body: jsonEncode(body),
-          ).timeout(const Duration(seconds: 15));
+          ).timeout(const Duration(seconds: 120));
         }
 
         if (response.statusCode == 200 || response.statusCode == 201) {
           await _dbHelper.markAsSynced(centre.id!);
           successCount++;
+        } else if (response.statusCode == 401) {
+          authError = true;
+          break; // Token invalide ou expiré, on arrête la boucle
         } else {
           failCount++;
           debugPrint('Échec sync centre ${centre.id} — statut: ${response.statusCode}');
@@ -494,11 +500,21 @@ bool get hasValidGps {
       } catch (e) {
         failCount++;
         debugPrint('Erreur réseau centre ${centre.id}: $e');
+        // Afficher l'erreur exacte à l'utilisateur pour le débogage
+        syncMessage = 'Erreur technique: $e';
+        notifyListeners();
+        return {'success': false, 'syncedCount': 0, 'message': syncMessage};
       }
     }
 
     await refreshLocalCentres();
     isSyncing = false;
+
+    if (authError) {
+      syncMessage = 'Votre session a expiré. Veuillez vous reconnecter.';
+      notifyListeners();
+      return {'success': false, 'syncedCount': successCount, 'message': syncMessage};
+    }
 
     if (failCount == 0) {
       syncMessage = 'Synchronisation réussie ($successCount centre(s) synchronisé(s)).';
