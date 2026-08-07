@@ -135,38 +135,52 @@ class ListScreen extends StatelessWidget {
                       children: [
                         // First photo
                         Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: Container(
-                              margin: const EdgeInsets.only(right: 8),
-                              color: Colors.grey.shade100,
-                              child: (centre.centerPhotoPath != null && File(centre.centerPhotoPath!).existsSync())
-                                  ? Image.file(
-                                      File(centre.centerPhotoPath!),
-                                      fit: BoxFit.cover,
-                                    )
-                                  : const Center(
-                                      child: Text("Aucune photo", style: TextStyle(color: Colors.grey)),
-                                    ),
+                          child: GestureDetector(
+                            onTap: () {
+                              if (centre.centerPhotoPath != null && File(centre.centerPhotoPath!).existsSync()) {
+                                _showFullScreenImage(context, File(centre.centerPhotoPath!));
+                              }
+                            },
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Container(
+                                margin: const EdgeInsets.only(right: 8),
+                                color: Colors.grey.shade100,
+                                child: (centre.centerPhotoPath != null && File(centre.centerPhotoPath!).existsSync())
+                                    ? Image.file(
+                                        File(centre.centerPhotoPath!),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : const Center(
+                                        child: Text("Aucune photo", style: TextStyle(color: Colors.grey)),
+                                      ),
+                              ),
                             ),
                           ),
                         ),
 
                         // Second photo
                         Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(16),
-                            child: Container(
-                              margin: const EdgeInsets.only(left: 8),
-                              color: Colors.grey.shade100,
-                              child: (centre.centerPhoto2Path != null && File(centre.centerPhoto2Path!).existsSync())
-                                  ? Image.file(
-                                      File(centre.centerPhoto2Path!),
-                                      fit: BoxFit.cover,
-                                    )
-                                  : const Center(
-                                      child: Text("Aucune photo", style: TextStyle(color: Colors.grey)),
-                                    ),
+                          child: GestureDetector(
+                            onTap: () {
+                              if (centre.centerPhoto2Path != null && File(centre.centerPhoto2Path!).existsSync()) {
+                                _showFullScreenImage(context, File(centre.centerPhoto2Path!));
+                              }
+                            },
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Container(
+                                margin: const EdgeInsets.only(left: 8),
+                                color: Colors.grey.shade100,
+                                child: (centre.centerPhoto2Path != null && File(centre.centerPhoto2Path!).existsSync())
+                                    ? Image.file(
+                                        File(centre.centerPhoto2Path!),
+                                        fit: BoxFit.cover,
+                                      )
+                                    : const Center(
+                                        child: Text("Aucune photo", style: TextStyle(color: Colors.grey)),
+                                      ),
+                              ),
                             ),
                           ),
                         ),
@@ -480,6 +494,39 @@ class ListScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  void _showFullScreenImage(BuildContext context, File imageFile) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.all(10),
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              InteractiveViewer(
+                panEnabled: true,
+                boundaryMargin: const EdgeInsets.all(20),
+                minScale: 0.5,
+                maxScale: 4.0,
+                child: Image.file(imageFile, fit: BoxFit.contain),
+              ),
+              Positioned(
+                top: -15,
+                right: -15,
+                child: IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white, size: 30),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

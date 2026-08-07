@@ -453,39 +453,34 @@ bool get hasValidGps {
 
         final Map<String, dynamic> body = centre.toJson();
 
-        http.Response response;
+        // Encoder les photos en base64 pour éviter le multipart
+        // (le proxy/WAF externe bloque les requêtes multipart)
         if (centre.centerPhotoPath != null && File(centre.centerPhotoPath!).existsSync()) {
-          var request = http.MultipartRequest('POST', Uri.parse(syncUrl));
-          request.headers['Authorization'] = 'Bearer $token';
-          request.headers['Accept'] = 'application/json';
-          body.forEach((key, value) {
-            if (value != null) {
-              request.fields[key] = value.toString();
-            }
-          });
-          if (centre.centerPhotoPath != null && File(centre.centerPhotoPath!).existsSync()) {
-            request.files.add(
-              await http.MultipartFile.fromPath('centerPhoto', centre.centerPhotoPath!),
-            );
-          }
-          if (centre.centerPhoto2Path != null && File(centre.centerPhoto2Path!).existsSync()) {
-            request.files.add(
-              await http.MultipartFile.fromPath('centerPhoto2', centre.centerPhoto2Path!),
-            );
-          }
-          final streamedResponse = await request.send().timeout(const Duration(seconds: 120));
-          response = await http.Response.fromStream(streamedResponse);
-        } else {
-          response = await http.post(
-            Uri.parse(syncUrl),
-            headers: {
-              'Content-Type': 'application/json',
-              'Accept': 'application/json',
-              'Authorization': 'Bearer $token',
-            },
-            body: jsonEncode(body),
-          ).timeout(const Duration(seconds: 120));
+          final bytes = await File(centre.centerPhotoPath!).readAsBytes();
+          body['centerPhotoBase64'] = base64Encode(bytes);
         }
+        if (centre.centerPhoto2Path != null && File(centre.centerPhoto2Path!).existsSync()) {
+          final bytes = await File(centre.centerPhoto2Path!).readAsBytes();
+          body['centerPhoto2Base64'] = base64Encode(bytes);
+        }
+
+        // Toujours envoyer en JSON (jamais en multipart)
+        final response = await http.post(
+          Uri.parse(syncUrl),
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode(body),
+        ).timeout(const Duration(seconds: 120));
+
+        debugPrint('=== SYNC RESPONSE ===');
+        debugPrint('Status: ${response.statusCode}');
+        debugPrint('Headers: ${response.headers}');
+        debugPrint('Body: ${response.body}');
+        debugPrint('URL: $syncUrl');
+        debugPrint('=====================');
 
         if (response.statusCode == 200 || response.statusCode == 201) {
           await _dbHelper.markAsSynced(centre.id!);
@@ -496,6 +491,7 @@ bool get hasValidGps {
         } else {
           failCount++;
           debugPrint('Échec sync centre ${centre.id} — statut: ${response.statusCode}');
+          debugPrint('Réponse serveur: ${response.body}');
         }
       } catch (e) {
         failCount++;
