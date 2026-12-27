@@ -89,7 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Échec de l\'authentification')),
+        SnackBar(content: Text(widget.authController.loginError)),
       );
     }
   }
