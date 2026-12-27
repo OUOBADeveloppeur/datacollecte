@@ -1,0 +1,32 @@
+#!/bin/sh
+# Bloque un push qui contiendrait un secret ou un mot de passe écrit en dur.
+# Activation (une fois par poste) : git config core.hooksPath .githooks
+zero=0000000000000000000000000000000000000000
+status=0
+fail() { echo "PUSH BLOQUÉ : $1" >&2; echo "$2" | cut -c1-160 | sed 's/^/   /' >&2; status=1; }
+
+while read -r _ref sha _remote_ref remote_sha; do
+  [ "$sha" = "$zero" ] && continue
+  if [ "$remote_sha" != "$zero" ] && git cat-file -e "$remote_sha" 2>/dev/null; then
+    range="$remote_sha..$sha"
+  else
+    range="$sha --not --remotes"
+  fi
+
+  # Fichiers sensibles ajoutés dans l'un des commits envoyés
+  files=$(git log --format= --name-only --diff-filter=AMR $range -- \
+    | grep -iE '(^|/)\.env(\.[a-z]+)?$|\.(jks|keystore|p12|pfx|pem|sqlite|sql|log)$|(^|/)key\.properties$|(^|/)auth\.json$' \
+    | grep -vE '\.env\.example$' | sort -u)
+  [ -n "$files" ] && fail "fichier sensible" "$files"
+
+  # Seulement les noms de fichiers : le secret lui-même n'est pas affiché
+  for f in $(git log --format= --name-only --diff-filter=AMR $range -- | grep -vE '(\.lock|package-lock\.json)$|(^|/)(tests?|\.githooks)/' | sort -u); do
+    if git log -p --format= --no-color --no-ext-diff $range -- "$f" | grep -E '^\+' | grep -v '^+++' | grep -qE \
+      "Hash::make\(['\"]|bcrypt\(['\"]|-----BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{30,}|AKIA[0-9A-Z]{16}|(ADMIN|AGENT|DB)_PASSWORD=['\"]?[A-Za-z0-9]|APP_KEY=base64:"; then
+      fail "mot de passe ou clé écrit en dur dans" "$f"
+    fi
+  done
+done
+
+[ $status -ne 0 ] && echo "Retirez le secret des commits (pas seulement du dernier), puis recommencez." >&2
+exit $status

@@ -111,6 +111,32 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  /// Seul l'administrateur peut attribuer un nouveau mot de passe.
+  void _motDePasseOublie() {
+    showDialog(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Mot de passe oublié ?'),
+        content: const Text(
+          "Contactez l'administrateur : il vous attribuera un nouveau mot de passe.",
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Fermer'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(dialogContext);
+              _contacterAdmin();
+            },
+            child: const Text('Contacter'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -138,30 +164,25 @@ class _LoginScreenState extends State<LoginScreen> {
                   children: [
                     // Logo / title
                     Container(
-                      padding: const EdgeInsets.all(8),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.08),
-                        shape: BoxShape.circle,
+                      width: 220,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
                       ),
-                      child: ClipOval(
-                        child: SizedBox(
-                          width: 96,
-                          height: 96,
-                          child: Image.asset(
-                            'assets/images/logo.png',
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return Container(
-                                color: Colors.transparent,
-                                child: const Icon(
-                                  Icons.collections_bookmark,
-                                  size: 56,
-                                  color: Colors.white,
-                                ),
-                              );
-                            },
-                          ),
-                        ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Image.asset(
+                        'assets/images/logo.png',
+                        fit: BoxFit.contain,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const Icon(
+                            Icons.collections_bookmark,
+                            size: 56,
+                            color: Color(0xFF1E3A8A),
+                          );
+                        },
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -224,15 +245,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               children: [
                                 Expanded(child: Container()),
                                 TextButton(
-                                  onPressed: () {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text(
-                                          'Fonction oubliée non implémentée',
-                                        ),
-                                      ),
-                                    );
-                                  },
+                                  onPressed: _motDePasseOublie,
                                   child: const Text('Mot de passe oublié ?'),
                                 ),
                               ],

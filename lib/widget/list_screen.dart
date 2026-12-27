@@ -324,7 +324,7 @@ class ListScreen extends StatelessWidget {
                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                           )
                         : const Icon(Icons.sync),
-                    label: Text(controller.isSyncing ? "Synchronisation en cours..." : "Lancer la synchronisation API"),
+                    label: Text(controller.isSyncing ? "Synchronisation en cours..." : "Lancer la synchronisation"),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF1E3A8A),
                       foregroundColor: Colors.white,

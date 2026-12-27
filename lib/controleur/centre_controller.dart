@@ -402,7 +402,10 @@ bool get hasValidGps {
 
     try {
       if (editingCentreId != null) {
-      //  await DatabaseHelper.instance.updateCentre(newCentre);
+        // Une modification pendant l'envoi serait marquée synchronisée sans l'être
+        if (isSyncing) return false;
+        final updated = await DatabaseHelper.instance.updateCentre(newCentre);
+        if (updated == 0) return false;
       } else {
         await DatabaseHelper.instance.insertCentre(newCentre);
       }
@@ -498,7 +501,8 @@ bool get hasValidGps {
         debugPrint('Erreur réseau centre ${centre.id}: $e');
         // Afficher l'erreur exacte à l'utilisateur pour le débogage
         syncMessage = 'Erreur technique: $e';
-        notifyListeners();
+        isSyncing = false;
+        await refreshLocalCentres();
         return {'success': false, 'syncedCount': 0, 'message': syncMessage};
       }
     }

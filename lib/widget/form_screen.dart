@@ -613,6 +613,18 @@ class _FormScreenState extends State<FormScreen> {
       specialObservations: _observationsController.text,
     );
 
+    if (!success && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Échec de l'enregistrement. Si une synchronisation est en cours, "
+            'réessayez ensuite ; un centre déjà synchronisé ne peut plus être modifié.',
+          ),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

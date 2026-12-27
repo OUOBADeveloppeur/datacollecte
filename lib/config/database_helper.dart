@@ -88,7 +88,18 @@ class DatabaseHelper {
     return await db.insert('centres', centre.toMap());
   }
 
-  
+  /// Met à jour un centre local non encore synchronisé.
+  /// Retourne 0 si le centre n'existe plus ou a été synchronisé entre-temps :
+  /// le renvoyer créerait un doublon sur le serveur.
+  Future<int> updateCentre(CentreModel centre) async {
+    final db = await instance.database;
+    return await db.update(
+      'centres',
+      centre.toMap(),
+      where: 'id = ? AND is_synced = 0',
+      whereArgs: [centre.id],
+    );
+  }
 
   /// Retourne tous les centres enregistrés localement (du plus récent au plus ancien)
   Future<List<CentreModel>> getCentres() async {
